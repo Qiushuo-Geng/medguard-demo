@@ -796,7 +796,7 @@
     // 年龄 / 性别
     let m = text.match(/(\d{1,3})\s*(?:岁|歲)/);
     if (m) res.ctx.age = Number(m[1]);
-    const isF = /女|女士|小姐|太太|婆婆|阿婆|師奶|孕婦|孕妇/.test(text);
+    const isF = /女|女士|小姐|太太|婆婆|阿婆|師奶/.test(text);
     const isM = /男|先生|伯伯|阿伯|公公|男士/.test(text);
     if (isM && !isF) res.ctx.gender = "男";
     else if (isF && !isM) res.ctx.gender = "女";
