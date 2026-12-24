@@ -1010,6 +1010,7 @@ function extractFromText(){
   const guard = Guard.guardInput(raw);
   const txt = guard.sanitizedText;
   const r = NluLex.extract(txt);
+  if(!r.provider) r.provider = "离线词典 lexicon";
   const g = r.ctx;
   document.getElementById("age").value = g.age || "";
   if(g.gender !== "未填写") document.getElementById("gender").value = g.gender;
