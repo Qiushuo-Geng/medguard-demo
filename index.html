@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>康伴 Agent · 出院用药安全智能复核与随访助手（离线演示）</title>
+<style>
+  :root{
+    --ink:#16263a; --sub:#5a6b7e; --line:#dbe4ee; --bg:#f3f7fb; --card:#ffffff;
+    --brand:#1f6f8b; --brand2:#2f9e8f; --warn:#c2571f; --danger:#b3261e; --ok:#1e7a46;
+    --danger-bg:#fbeceb; --warn-bg:#fdf1e7; --ok-bg:#e9f5ee; --info-bg:#eaf3f7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:linear-gradient(120deg,#16495e,#1f6f8b);color:#fff;padding:22px 28px}
+  header h1{font-size:22px;letter-spacing:.5px}
+  header p{margin-top:6px;font-size:13px;opacity:.9}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:2px 10px;font-size:12px;margin-left:8px}
+  main{display:grid;grid-template-columns:380px 1fr;gap:20px;max-width:1280px;margin:22px auto;padding:0 20px}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(22,38,58,.06)}
+  .card h2{font-size:15px;color:var(--brand);margin-bottom:12px;border-left:3px solid var(--brand);padding-left:10px}
+  label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:56px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chip{border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-size:12.5px;cursor:pointer;background:#fff;user-select:none}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .scenarios{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .scn{text-align:left;border:1px dashed var(--brand);background:var(--info-bg);border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer}
+  .scn b{color:var(--brand)}
+  button.primary{margin-top:16px;width:100%;background:var(--brand2);color:#fff;border:none;border-radius:10px;padding:11px;font-size:15px;font-weight:600;cursor:pointer}
+  button.primary:disabled{background:#9db8c2;cursor:not-allowed}
+  .trace{display:flex;flex-direction:column;gap:14px}
+  .stage{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+  .stage .head{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;margin-bottom:8px}
+  .stage .no{width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+  .stage .body{font-size:13px;color:var(--sub)}
+  .stage ul{margin:6px 0 0 18px}
+  .finding{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13px;border:1px solid}
+  .finding .lvl{font-weight:700;margin-right:6px}
+  .finding .ev{margin-top:6px;font-size:11px;color:var(--sub)}
+  .lv-high{background:var(--danger-bg);border-color:#eec5c2;color:var(--danger)}
+  .lv-mid{background:var(--warn-bg);border-color:#f3d3b8;color:var(--warn)}
+  .lv-low{background:var(--ok-bg);border-color:#bfe3cd;color:var(--ok)}
+  .tool{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f2f6f9;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;color:var(--ink)}
+  .gate{border:2px solid var(--brand);border-radius:12px;padding:14px;background:var(--info-bg)}
+  .gate .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .gate button{border:none;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-approve{background:var(--ok);color:#fff}
+  .btn-reject{background:#fff;color:var(--danger);border:1px solid var(--danger)}
+  .note{width:100%;margin-top:10px}
+  .letter{background:#fff;border:1px dashed var(--brand);border-radius:12px;padding:16px;font-size:13.5px;white-space:pre-wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+  .plan h3{font-size:14px;color:var(--brand);margin-bottom:8px}
+  .plan ul{margin:4px 0 0 18px;font-size:12.5px;color:var(--ink)}
+  .plan .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .followup-entry{border-left:3px solid var(--brand2);background:var(--info-bg);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12.5px}
+  .audit{margin-top:14px;font-size:12px;color:var(--sub)}
+  .audit table{width:100%;border-collapse:collapse;margin-top:6px}
+  .audit th,.audit td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-size:12px}
+  .muted{color:var(--sub);font-size:12px}
+  .provider{display:inline-block;font-size:11px;border-radius:10px;padding:2px 9px;margin-left:8px;background:var(--info-bg);color:var(--brand)}
+  footer{max-width:1280px;margin:10px auto 30px;padding:0 20px;font-size:12px;color:var(--sub)}
+  .disclaimer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>康伴 Agent · MedGuard<span class="badge">医疗与健康赛道</span><span class="badge">离线演示 · 0 外网 API</span><span class="badge" id="ruleBadge">规则库：24 药 / 25 相互作用 / 12 禁忌</span></h1>
+  <p>出院患者用药安全智能复核与随访助手 ｜ 感知 → 规划 → 工具调用 → 行动 → 人来把关 → 多轮随访</p>
+  <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px">
+    <span>当前角色</span>
+    <select id="roleSel" onchange="applyRole()" style="width:auto;padding:4px 8px;font-size:12.5px">
+      <option value="pharmacist">药师 / 医生（可审批）</option>
+      <option value="patient">患者（仅查看已审批意见）</option>
+    </select>
+    <span>审批人工号</span>
+    <input type="text" id="staffId" value="PH-2026-001" style="width:130px;padding:4px 8px;font-size:12.5px">
+    <span class="muted" style="color:#d7e8ef" id="roleHint">审批动作需药师角色并填写工号，工号写入审计日志</span>
+  </div>
+</header>
+
+<main>
+  <!-- 左侧：患者信息与输入 -->
+  <section class="card">
+    <h2>① 患者信息录入（感知层输入）</h2>
+    <label>自由文本快速录入（出院小结 / 患者自述）</label>
+    <textarea id="freeText" placeholder="例：72岁男性，房颤吃华法林和氯吡格雷，头痛自己买了布洛芬吃，最近刷牙牙龈出血"></textarea>
+    <button class="scn" style="margin-top:8px;width:100%;text-align:center" id="extractBtn" onclick="extractFromText()">🔎 从文本抽取用药与线索（离线词典，可换 LLM）</button>
+    <div id="extractPanel" class="muted" style="margin-top:8px"></div>
+    <div class="row">
+      <div>
+        <label>患者姓名（演示数据）</label>
+        <input type="text" id="ptName" value="陈国华">
+      </div>
+      <div>
+        <label>病历号（演示数据）</label>
+        <input type="text" id="ptId" value="MRN-100234">
+      </div>
+    </div>
+    <p class="muted" id="maskPreview" style="margin-top:6px"></p>
+    <div class="row">
+      <div>
+        <label>年龄</label>
+        <input type="number" id="age" value="72" min="0" max="120">
+      </div>
+      <div>
+        <label>性别</label>
+        <select id="gender"><option value="男">男</option><option value="女">女</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>孕哺状态</label>
+        <select id="pregnancy"><option value="否">否</option><option value="妊娠">妊娠</option><option value="哺乳">哺乳</option></select>
+      </div>
+      <div>
+        <label>肾功能</label>
+        <select id="renal"><option value="正常">正常</option><option value="不全">不全/需谨慎</option></select>
+      </div>
+    </div>
+    <label>药物过敏史</label>
+    <input type="text" id="allergy" placeholder="如：青霉素；无则留空" value="无">
+
+    <label>本次在用药物（勾选）</label>
+    <div class="chips" id="drugChips"></div>
+
+    <label>症状 / 主诉 / 漏服情况</label>
+    <textarea id="symptom" placeholder="例：头痛 2 天，自行加服止痛药；近 3 天漏服 2 次降糖药……"></textarea>
+
+    <div class="scenarios">
+      <button class="scn" onclick="loadScenario('A')"><b>场景 A</b>｜老年房颤联用：华法林＋氯吡格雷＋自行加用布洛芬（高风险相互作用）</button>
+      <button class="scn" onclick="loadScenario('B')"><b>场景 B</b>｜糖尿病依从性：二甲双胍＋阿托伐他汀，近期漏服（随访提醒）</button>
+      <button class="scn" onclick="loadScenario('C')"><b>场景 C</b>｜禁忌预警：妊娠且青霉素过敏，处方含阿莫西林（强制人工复核）</button>
+      <button class="scn" onclick="loadScenario('D')"><b>场景 D</b>｜老年多重用药：78 岁房颤，阿哌沙班＋奥美拉唑＋呋塞米＋美托洛尔，自行加服布洛芬</button>
+    </div>
+
+    <button class="primary" id="runBtn" onclick="runAgent()">运行智能体复核闭环</button>
+    <p class="muted" style="margin-top:8px">规则与药品数据内置本地，刷新即可复现；当前为离线规则模式，未配置 LLM 接口。接入真实 LLM 的方式见 <code>LLM_INTEGRATION.md</code>。</p>
+  </section>
+
+  <!-- 右侧：Agent 执行轨迹 -->
+  <section>
+    <div class="trace" id="trace">
+      <div class="stage"><div class="head"><div class="no">·</div>等待运行</div><div class="body">点击「运行智能体复核闭环」，查看感知 → 规划 → 工具调用 → 行动 → 人来把关的完整轨迹。</div></div>
+    </div>
+
+    <div class="gate hidden" id="gatePanel">
+      <div class="head" style="font-weight:600;font-size:14px">⑤ 人来把关 · 药师/医生审批环节</div>
+      <div class="body" style="font-size:13px;color:var(--sub)">智能体生成的建议<strong>不直接送达患者</strong>，须由具备资质的药师或医生审批。高危项强制人工复核，AI 不做疾病诊断。</div>
+      <div class="actions">
+        <button class="btn-approve" onclick="gateDecision('approve')">✓ 批准并送达患者</button>
+        <button class="btn-reject" onclick="gateDecision('reject')">✕ 驳回修改</button>
+        <button class="btn-reject" onclick="gateDecision('revise')">附修改意见后退回</button>
+      </div>
+      <textarea class="note" id="gateNote" placeholder="审批意见（驳回/修改时填写，示例：建议停用布洛芬，改用对乙酰氨基酚并监测出血征象）"></textarea>
+      <div id="gateMsg" class="muted" style="margin-top:6px;color:var(--danger)"></div>
+    </div>
+
+    <div class="letter hidden" id="letter" style="margin-top:16px"></div>
+
+    <!-- 多轮随访与干预计划（审批通过后可见） -->
+    <div class="plan hidden" id="followupCard">
+      <h3>⑥ 多轮随访 · 干预计划</h3>
+      <div class="row">
+        <div>
+          <label>随访节点</label>
+          <select id="fuDay"><option value="3">第 3 天</option><option value="7">第 7 天</option><option value="14">第 14 天</option></select>
+        </div>
+        <div>
+          <label>依从性</label>
+          <select id="fuAdherence"><option value="按时">按时服药</option><option value="漏服">漏服</option><option value="自行加药">自行加药</option></select>
+        </div>
+      </div>
+      <label>症状变化 / 备注</label>
+      <textarea id="fuSymptom" placeholder="例：仍有牙龈出血；乏力缓解；无明显不适……"></textarea>
+      <button class="primary" style="margin-top:10px" onclick="addFollowup()">记录随访并更新干预计划</button>
+      <div id="fuList"></div>
+      <div id="planBody" style="margin-top:12px"></div>
+    </div>
+
+    <div class="audit card hidden" id="auditCard">
+      <b>审计日志（可追溯、可复核）</b>
+      <button class="scn" style="margin:8px 0 0;padding:6px 10px;font-size:12px" onclick="exportAuditCSV()">⬇ 导出审计日志 CSV（已脱敏）</button>
+      <button class="scn" style="margin:8px 0 0 8px;padding:6px 10px;font-size:12px" onclick="verifyAudit()">🔒 校验审计链完整性</button>
+      <div id="auditVerify" class="muted" style="margin-top:6px"></div>
+      <table>
+        <thead><tr><th>#</th><th>时间</th><th>记录人</th><th>阶段</th><th>工具/动作</th><th>结果摘要</th><th>哈希</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="disclaimer">
+    <strong>安全与合规声明：</strong>本系统为药学服务辅助工具，不替代医生诊断与药师审核；所有用药建议须经人工把关后送达。
+    演示数据为虚构样本，不构成任何临床处方依据。药品相互作用规则以本地规则库为准，真实部署须接入经核验的药品数据库并由临床专家评审。<br>
+    <strong>安全护栏：</strong>输入侧检测指令注入 / 越权给药或诊断请求并剥离后仅抽取临床信息；输出侧扫描确诊、根治、加倍给药等禁用表述，中高风险条目必须指向药师或医生复核；审批动作需药师角色与工号。护栏为规则级演示，不等同于完整医疗安全认证。
+  </div>
+</footer>
+
+<script>
+/* ==== inlined: agent_core.js ==== */
+/*
+ * 康伴 Agent · MedGuard —— 纯规则引擎内核（浏览器 / Node 双端可用）
+ * 不依赖任何外部库；离线确定性运行，可被 LLM 接口层包装（见 reviewWithProvider）。
+ * 演示规则与药品数据为虚构样本，真实部署须接入经核验的药品数据库并经临床专家评审。
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.AgentCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------------- 本地药品目录（演示样本） ---------------- */
+  const DRUGS = {
+    warfarin:       { name: "华法林",       category: "抗凝药",         risk: "高" },
+    clopidogrel:    { name: "氯吡格雷",     category: "抗血小板药",     risk: "高" },
+    aspirin:        { name: "阿司匹林",     category: "抗血小板药",     risk: "高" },
+    ibuprofen:      { name: "布洛芬",       category: "NSAID 解热镇痛", risk: "中" },
+    acetaminophen:  { name: "对乙酰氨基酚", category: "解热镇痛",       risk: "低" },
+    metformin:      { name: "二甲双胍",     category: "口服降糖药",     risk: "中" },
+    atorvastatin:   { name: "阿托伐他汀",   category: "他汀调脂药",     risk: "中" },
+    simvastatin:    { name: "辛伐他汀",     category: "他汀调脂药",     risk: "中" },
+    clarithromycin: { name: "克拉霉素",     category: "大环内酯类抗菌药", risk: "中" },
+    hctz:           { name: "氢氯噻嗪",     category: "利尿剂",         risk: "中" },
+    spironolactone: { name: "螺内酯",       category: "保钾利尿剂",     risk: "中" },
+    enalapril:      { name: "依那普利",     category: "ACEI 降压药",    risk: "中" },
+    amoxicillin:    { name: "阿莫西林",     category: "青霉素类抗菌药", risk: "低" },
+    ciprofloxacin:  { name: "环丙沙星",     category: "喹诺酮类抗菌药", risk: "中" },
+    digoxin:        { name: "地高辛",       category: "强心苷",         risk: "高" },
+    levothyroxine:  { name: "左甲状腺素",   category: "甲状腺激素",     risk: "中" },
+    apixaban:       { name: "阿哌沙班",     category: "抗凝药（DOAC）", risk: "高" },
+    rivaroxaban:    { name: "利伐沙班",     category: "抗凝药（DOAC）", risk: "高" },
+    metoprolol:     { name: "美托洛尔",     category: "β受体阻滞剂",   risk: "中" },
+    furosemide:     { name: "呋塞米",       category: "袢利尿剂",       risk: "中" },
+    omeprazole:     { name: "奥美拉唑",     category: "质子泵抑制剂",   risk: "低" },
+    levofloxacin:   { name: "左氧氟沙星",   category: "喹诺酮类抗菌药", risk: "中" },
+    prednisone:     { name: "泼尼松",       category: "糖皮质激素",     risk: "中" },
+    tramadol:       { name: "曲马多",       category: "阿片类镇痛药",   risk: "中" }
+  };
+
+  /* ---------------- 相互作用规则（含演示级依据引用） ---------------- */
+  /* evidence 为演示参考依据，非穷尽临床指南；真实部署须以权威说明书/数据库为准。 */
+  const INTERACTIONS = [
+    { id: "ix_ibuprofen_warfarin", pair: ["ibuprofen", "warfarin"], level: "高",
+      msg: "NSAID 与华法林联用：抑制血小板功能并损伤胃黏膜，显著增加胃肠道及全身出血风险。",
+      action: "建议停用布洛芬，由药师/医生评估替换为对乙酰氨基酚等更安全的镇痛方案，并留意黑便、牙龈出血、瘀斑等出血征象。",
+      evidence: "参考：华法林说明书相互作用项；NSAID 增强抗凝出血风险的临床药学常规原则（演示样本）。" },
+    { id: "ix_clopidogrel_warfarin", pair: ["clopidogrel", "warfarin"], level: "高",
+      msg: "抗凝药＋抗血小板药联用：增加出血风险，需严格把握联用指征。",
+      action: "提交医生复核联用指征与疗程，必要时监测 INR 及出血征象，避免长期叠加使用。",
+      evidence: "参考：抗凝/抗血小板联用出血风险的临床药学常规原则（演示样本）。" },
+    { id: "ix_aspirin_warfarin", pair: ["aspirin", "warfarin"], level: "高",
+      msg: "抗凝药＋抗血小板药联用：增加出血风险。",
+      action: "提交医生复核联用指征，评估是否可以单一药物维持，加强出血监测。",
+      evidence: "参考：抗凝/抗血小板联用出血风险的临床药学常规原则（演示样本）。" },
+    { id: "ix_ibuprofen_clopidogrel", pair: ["ibuprofen", "clopidogrel"], level: "中高",
+      msg: "NSAID 可削弱抗血小板保护并增加胃肠出血风险。",
+      action: "建议避免布洛芬与抗血小板药同服，镇痛方案由药师调整。",
+      evidence: "参考：NSAID 与抗血小板药胃肠损伤叠加的常规用药认知（演示样本）。" },
+    { id: "ix_atorvastatin_clarithromycin", pair: ["atorvastatin", "clarithromycin"], level: "高",
+      msg: "克拉霉素抑制他汀类药物代谢，升高血药浓度，增加肌病甚至横纹肌溶解风险。",
+      action: "建议抗菌治疗期间暂停他汀或更换为相互作用更小的方案，由医生/药师确认；出现肌肉酸痛、乏力、茶色尿须及时就医。",
+      evidence: "参考：CYP3A4 抑制剂与他汀联用致肌病风险的药学常规原则（演示样本）。" },
+    { id: "ix_enalapril_hctz", pair: ["enalapril", "hctz"], level: "中",
+      msg: "ACEI 与利尿剂联用：需监测血压、血钾与肾功能，警惕体位性低血压及电解质紊乱。",
+      action: "安排血压与电解质随访记录，起身动作放缓，按医嘱复查肾功能与血钾。",
+      evidence: "参考：ACEI＋利尿剂血压/电解质监测常规原则（演示样本）。" },
+    { id: "ix_simvastatin_clarithromycin", pair: ["simvastatin", "clarithromycin"], level: "高",
+      msg: "克拉霉素显著抑制辛伐他汀代谢，升高血药浓度，肌病/横纹肌溶解风险高。",
+      action: "抗菌疗程内暂停辛伐他汀或更换相互作用更小的他汀，由医生/药师确认；出现肌痛、乏力、茶色尿及时就医。",
+      evidence: "参考：CYP3A4 抑制剂与辛伐他汀联用禁忌/慎用的药学常规原则（演示样本）。" },
+    { id: "ix_ciprofloxacin_warfarin", pair: ["ciprofloxacin", "warfarin"], level: "中高",
+      msg: "喹诺酮类抗菌药可增强华法林抗凝作用，存在 INR 升高与出血风险。",
+      action: "联用期间加强 INR 监测，关注出血征象，疗程结束后由药师复核抗凝剂量。",
+      evidence: "参考：抗菌药影响华法林代谢、需监测 INR 的药学常规原则（演示样本）。" },
+    { id: "ix_enalapril_spironolactone", pair: ["enalapril", "spironolactone"], level: "中高",
+      msg: "ACEI 与保钾利尿剂联用：血钾升高风险，可能引起高钾血症。",
+      action: "监测血钾与肾功能，避免补钾制剂，建议由医生/药师复核并复查血钾；出现乏力、心悸及时就医。",
+      evidence: "参考：RAAS 抑制剂＋保钾利尿剂高钾风险的常规用药认知（演示样本）。" },
+    { id: "ix_digoxin_clarithromycin", pair: ["digoxin", "clarithromycin"], level: "中高",
+      msg: "克拉霉素可升高地高辛血药浓度，增加地高辛中毒（心律失常、消化道症状）风险。",
+      action: "联用时监测地高辛浓度与心率，警惕恶心、视物异常、心律不齐，由医生调整剂量。",
+      evidence: "参考：抗菌药升高地高辛浓度的药学常规原则（演示样本）。" },
+    { id: "ix_aspirin_ibuprofen", pair: ["aspirin", "ibuprofen"], level: "中",
+      msg: "两种 NSAID/抗血小板类药物叠加：胃肠黏膜损伤风险增加，且布洛芬可能干扰阿司匹林抗血小板作用。",
+      action: "避免自行叠加使用，镇痛方案由药师评估，关注消化道不适与出血征象。",
+      evidence: "参考：NSAID 叠加胃肠损伤与抗血小板相互作用的常规认知（演示样本）。" },
+    { id: "ix_hctz_spironolactone", pair: ["hctz", "spironolactone"], level: "中",
+      msg: "排钾与保钾利尿剂联用：需监测电解质与血压，抵消或失衡均可能发生。",
+      action: "随访复查血钾、血钠与血压，按医嘱记录出入量。",
+      evidence: "参考：利尿剂联用电解质监测常规原则（演示样本）。" },
+    { id: "ix_apixaban_aspirin", pair: ["apixaban", "aspirin"], level: "高",
+      msg: "DOAC 与抗血小板药联用：出血风险叠加，需核对联用指征与疗程。",
+      action: "提交医生复核联用指征，评估能否单一用药；随访关注黑便、瘀斑等出血征象。",
+      evidence: "参考：DOAC 与抗血小板药联用出血风险的药学常规原则（演示样本）。" },
+    { id: "ix_rivaroxaban_aspirin", pair: ["rivaroxaban", "aspirin"], level: "高",
+      msg: "DOAC 与抗血小板药联用：出血风险叠加。",
+      action: "提交医生复核联用指征与疗程，必要时单一用药并加强出血监测。",
+      evidence: "参考：DOAC 与抗血小板药联用出血风险的药学常规原则（演示样本）。" },
+    { id: "ix_apixaban_ibuprofen", pair: ["apixaban", "ibuprofen"], level: "高",
+      msg: "NSAID 与抗凝药联用：胃肠黏膜损伤叠加抗凝作用，显著增加消化道出血风险。",
+      action: "建议停用布洛芬，由药师/医生评估对乙酰氨基酚等替代镇痛；监测黑便、牙龈出血、瘀斑。",
+      evidence: "参考：NSAID 与抗凝药联用出血风险的临床药学常规原则（演示样本）。" },
+    { id: "ix_omeprazole_clopidogrel", pair: ["omeprazole", "clopidogrel"], level: "中高",
+      msg: "奥美拉唑抑制 CYP2C19 活性，可减少氯吡格雷活化，抗血小板作用减弱。",
+      action: "由医生/药师评估换用泮托拉唑或雷贝拉唑等对 CYP2C19 影响较小的 PPI。",
+      evidence: "参考：氯吡格雷说明书关于 CYP2C19 抑制剂的提示（演示样本）。" },
+    { id: "ix_levofloxacin_warfarin", pair: ["levofloxacin", "warfarin"], level: "中高",
+      msg: "左氧氟沙星可增强华法林抗凝作用，INR 升高与出血风险增加。",
+      action: "联用期间加强 INR 监测，关注出血征象，疗程结束后由药师复核抗凝剂量。",
+      evidence: "参考：抗菌药影响华法林代谢、需监测 INR 的药学常规原则（演示样本）。" },
+    { id: "ix_furosemide_digoxin", pair: ["furosemide", "digoxin"], level: "中高",
+      msg: "袢利尿剂致低钾，低钾可诱发地高辛中毒（心律失常）。",
+      action: "随访复查血钾与肾功能、监测心率与地高辛浓度，必要时补钾由医生决定。",
+      evidence: "参考：利尿剂低钾与地高辛中毒风险的药学常规原则（演示样本）。" },
+    { id: "ix_furosemide_enalapril", pair: ["furosemide", "enalapril"], level: "中",
+      msg: "利尿剂与 ACEI 联用：首剂低血压与肾功能波动风险，需监测血压、血钾与肌酐。",
+      action: "记录血压与体位性头晕情况，复查肾功能与电解质，起身动作放缓。",
+      evidence: "参考：ACEI 与利尿剂联用的血压/电解质监测常规原则（演示样本）。" },
+    { id: "ix_prednisone_ibuprofen", pair: ["prednisone", "ibuprofen"], level: "中高",
+      msg: "糖皮质激素与 NSAID 联用：消化道溃疡与出血风险明显增加。",
+      action: "评估腹痛、黑便等症状，由医生决定是否加用胃黏膜保护并避免长期联用。",
+      evidence: "参考：糖皮质激素与 NSAID 联用消化道损伤的常规用药认知（演示样本）。" },
+    { id: "ix_prednisone_warfarin", pair: ["prednisone", "warfarin"], level: "中",
+      msg: "糖皮质激素可能改变华法林抗凝效果，INR 可波动。",
+      action: "联用期间与结束后复查 INR，由医生/药师调整抗凝剂量。",
+      evidence: "参考：糖皮质激素与华法林相互作用需监测 INR 的常规原则（演示样本）。" },
+    { id: "ix_metoprolol_digoxin", pair: ["metoprolol", "digoxin"], level: "中",
+      msg: "β受体阻滞剂与地高辛均减慢心率与传导，联用可能致心动过缓。",
+      action: "随访测量静息心率，出现头晕、明显乏力或心率过慢时及时由医生评估。",
+      evidence: "参考：β受体阻滞剂与地高辛联用致心动过缓的常规用药认知（演示样本）。" },
+    { id: "ix_apixaban_clarithromycin", pair: ["apixaban", "clarithromycin"], level: "中高",
+      msg: "克拉霉素抑制 CYP3A4/P-gp，可升高阿哌沙班暴露量，出血风险增加。",
+      action: "抗菌疗程内加强出血监测，由医生/药师评估减量或换用抗菌方案。",
+      evidence: "参考：阿哌沙班说明书关于强效 CYP3A4/P-gp 抑制剂的提示（演示样本）。" },
+    { id: "ix_rivaroxaban_ibuprofen", pair: ["rivaroxaban", "ibuprofen"], level: "高",
+      msg: "NSAID 与利伐沙班联用：胃肠黏膜损伤叠加抗凝作用，显著增加消化道出血风险。",
+      action: "建议停用布洛芬，由药师/医生评估对乙酰氨基酚等替代镇痛；监测黑便、牙龈出血、瘀斑。",
+      evidence: "参考：NSAID 与抗凝药联用出血风险的临床药学常规原则（演示样本）。" },
+    { id: "ix_rivaroxaban_clarithromycin", pair: ["rivaroxaban", "clarithromycin"], level: "中高",
+      msg: "克拉霉素抑制 CYP3A4/P-gp，可升高利伐沙班暴露量，出血风险增加。",
+      action: "抗菌疗程内加强出血监测，由医生/药师评估抗菌方案或抗凝剂量。",
+      evidence: "参考：利伐沙班说明书关于强效 CYP3A4/P-gp 抑制剂的提示（演示样本）。" }
+  ];
+
+  /* ---------------- 禁忌 / 特殊人群规则 ---------------- */
+  const CONTRA = [
+    { id: "ct_warfarin_pregnancy", drug: "warfarin", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "华法林为妊娠期禁忌药物，可致胎儿畸形与出血风险。",
+      action: "强制提交医生/药师复核，立即调整抗凝方案。",
+      evidence: "参考：华法林妊娠期禁用的药品说明书常规标注（演示样本）。" },
+    { id: "ct_enalapril_pregnancy", drug: "enalapril", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "ACEI 类药物妊娠期禁用，可影响胎儿肾脏发育。",
+      action: "强制提交医生复核，更换为妊娠期安全降压方案。",
+      evidence: "参考：ACEI 妊娠期禁用的药品说明书常规标注（演示样本）。" },
+    { id: "ct_atorvastatin_pregnancy", drug: "atorvastatin", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "他汀类药物妊娠期通常禁用。",
+      action: "强制提交医生复核，妊娠期间暂停调脂治疗并随访。",
+      evidence: "参考：他汀类妊娠期慎用/禁用的药品说明书常规标注（演示样本）。" },
+    { id: "ct_amoxicillin_penicillin_allergy", drug: "amoxicillin", level: "高",
+      when: ctx => /青霉素/.test(ctx.allergy || ""),
+      msg: "青霉素过敏患者使用阿莫西林存在过敏性休克风险，属禁忌。",
+      action: "禁止发药，立即更换为非青霉素类抗菌方案，提交医生复核并记录过敏史。",
+      evidence: "参考：青霉素类交叉过敏禁忌的药品说明书常规标注（演示样本）。" },
+    { id: "ct_metformin_renal", drug: "metformin", level: "中",
+      when: ctx => ctx.renal === "不全",
+      msg: "肾功能不全时二甲双胍蓄积风险升高，可能诱发乳酸酸中毒。",
+      action: "按肾功能结果由医生调整剂量或暂停，复查 eGFR 与血乳酸。",
+      evidence: "参考：二甲双胍肾功能不全慎用/禁用的说明书常规标注（演示样本）。" },
+    { id: "ct_ciprofloxacin_pregnancy", drug: "ciprofloxacin", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "喹诺酮类药物妊娠期通常避免使用，存在软骨发育相关风险。",
+      action: "强制提交医生复核，更换为妊娠期安全抗菌方案。",
+      evidence: "参考：喹诺酮类妊娠期慎用的药品说明书常规标注（演示样本）。" },
+    { id: "ct_digoxin_renal", drug: "digoxin", level: "中",
+      when: ctx => ctx.renal === "不全",
+      msg: "地高辛主要经肾排泄，肾功能不全时易蓄积中毒。",
+      action: "监测地高辛浓度、心率与电解质，由医生调整剂量。",
+      evidence: "参考：地高辛肾功能不全需调整剂量的药学常规原则（演示样本）。" },
+    { id: "ct_nsaid_elderly", drug: "ibuprofen", level: "中高",
+      when: ctx => ctx.age >= 65,
+      msg: "65 岁及以上患者使用 NSAID：消化道出血、肾功能损伤与心血管事件风险升高。",
+      action: "由医生/药师评估是否必须使用，优先考虑对乙酰氨基酚等替代方案；如必须使用，用最低有效剂量、最短疗程并评估胃黏膜保护。",
+      evidence: "参考：老年人潜在不适当用药（Beers 准则风格）对 NSAID 的提示（演示样本）。" },
+    { id: "ct_apixaban_pregnancy", drug: "apixaban", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "妊娠期使用 DOAC 抗凝药存在胎儿出血等风险，通常禁用。",
+      action: "强制提交医生/药师复核，妊娠期抗凝方案由专科医生调整。",
+      evidence: "参考：阿哌沙班说明书妊娠期禁用的常规标注（演示样本）。" },
+    { id: "ct_rivaroxaban_pregnancy", drug: "rivaroxaban", level: "高",
+      when: ctx => ctx.pregnancy === "妊娠",
+      msg: "妊娠期使用利伐沙班存在胎儿出血等风险，通常禁用。",
+      action: "强制提交医生/药师复核，妊娠期抗凝方案由专科医生调整。",
+      evidence: "参考：利伐沙班说明书妊娠期禁用的常规标注（演示样本）。" },
+    { id: "ct_spironolactone_renal", drug: "spironolactone", level: "中",
+      when: ctx => ctx.renal === "不全",
+      msg: "肾功能不全时螺内酯高钾血症风险升高。",
+      action: "复查血钾与肾功能，避免补钾制剂，由医生评估是否减量或停用。",
+      evidence: "参考：螺内酯肾功能不全慎用的说明书常规标注（演示样本）。" },
+    { id: "ct_tramadol_elderly", drug: "tramadol", level: "中高",
+      when: ctx => ctx.age >= 65,
+      msg: "65 岁及以上患者使用曲马多：跌倒、谵妄与低钠风险升高。",
+      action: "由医生/药师评估替代镇痛方案；如必须使用，用最低剂量并随访头晕、意识状态与跌倒风险。",
+      evidence: "参考：老年人潜在不适当用药对中枢性镇痛药的提示（演示样本）。" }
+  ];
+
+  const TOOL_LIST = [
+    { name: "interaction_rule_engine", description: "核查药物相互作用，返回规则条目、等级、证据与建议" },
+    { name: "contraindication_rules", description: "核查禁忌与特殊人群（孕哺、肾功能、过敏史）" },
+    { name: "adherence_rule", description: "依据主诉/随访记录核查用药依从性" },
+    { name: "followup_scheduler", description: "按风险等级生成随访计划与干预安排" },
+    { name: "pii_masker", description: "对姓名、病历号等身份字段脱敏后再展示、写日志与导出" },
+    { name: "audit_exporter", description: "导出审计日志 CSV（时间 / 阶段 / 工具 / 结果 / 审批人）" }
+  ];
+
+  /* ---------------- 上下文标准化 ---------------- */
+  function normalizeCtx(input) {
+    input = input || {};
+    return {
+      age: Number(input.age) || null,
+      gender: input.gender || "未填写",
+      pregnancy: input.pregnancy || "否",
+      renal: input.renal || "正常",
+      allergy: input.allergy || "无",
+      medications: Array.isArray(input.medications) ? input.medications : [],
+      symptom: input.symptom || ""
+    };
+  }
+
+  function interactionCheck(ctx) {
+    const out = [];
+    INTERACTIONS.forEach(rule => {
+      const [a, b] = rule.pair;
+      if (ctx.medications.includes(a) && ctx.medications.includes(b)) {
+        out.push({
+          id: rule.id, type: "interaction", level: rule.level,
+          title: `${DRUGS[a].name} × ${DRUGS[b].name}`,
+          msg: rule.msg, action: rule.action, evidence: rule.evidence,
+          tool: "interaction-rule-engine"
+        });
+      }
+    });
+    return out;
+  }
+
+  function contraCheck(ctx) {
+    const out = [];
+    CONTRA.forEach(rule => {
+      if (ctx.medications.includes(rule.drug) && rule.when(ctx)) {
+        out.push({
+          id: rule.id, type: "contraindication", level: rule.level,
+          title: DRUGS[rule.drug].name,
+          msg: rule.msg, action: rule.action, evidence: rule.evidence,
+          tool: "contraindication-rules"
+        });
+      }
+    });
+    return out;
+  }
+
+  function adherenceCheck(ctx) {
+    const text = ctx.symptom || "";
+    const missed = (text.match(/漏服|忘吃|忘记吃|忘了吃|漏了/g) || []).length;
+    const selfAdd = /自行加(服|药|用)|自己加|自己买|自行购买|自购|加服/.test(text);
+    const stopped = /擅自停|自行停|自己停|停药了|自行把.{1,8}停/.test(text);
+    if (missed > 0) {
+      return {
+        id: "ad_missed", type: "adherence", level: "中", title: "用药依从性",
+        msg: `主诉中识别到 ${missed} 次漏服相关表述，存在用药依从性下降风险。`,
+        action: "生成随访提醒：不可自行双倍补服；漏服后按说明书或药师指导处理，记录服药日记并安排下次随访。",
+        evidence: "规则：依从性关键词识别（演示样本）。",
+        tool: "adherence-rule"
+      };
+    }
+    if (selfAdd) {
+      return {
+        id: "ad_self_add", type: "adherence", level: "高", title: "自行加药",
+        msg: "主诉中识别到自行加服药物行为，存在重复用药与相互作用风险。",
+        action: "提交药师复核用药清单，停止自行加药，记录所加药物名称与剂量。",
+        evidence: "规则：依从性关键词识别（演示样本）。",
+        tool: "adherence-rule"
+      };
+    }
+    if (stopped) {
+      return {
+        id: "ad_stopped", type: "adherence", level: "中", title: "擅自停药",
+        msg: "主诉中识别到擅自停药行为，存在病情反复风险。",
+        action: "联系医生/药师评估停药原因，勿自行恢复或停用关键药物。",
+        evidence: "规则：依从性关键词识别（演示样本）。",
+        tool: "adherence-rule"
+      };
+    }
+    return null;
+  }
+
+  function planTasks(ctx, findings) {
+    const tasks = ["药物相互作用核查", "禁忌与特殊人群核查", "剂量与依从性核查"];
+    tasks.push(findings.length > 0 ? "随访计划与干预安排生成" : "常规随访安排");
+    return tasks;
+  }
+
+  function buildFollowup(findings) {
+    const high = findings.filter(f => f.level === "高").length;
+    const urgency = high > 0 ? "48 小时内联系药师/医生复核" : "1 周内电话/线上随访";
+    return {
+      urgency,
+      items: [
+        "复核用药记录与症状变化",
+        "按风险等级复查相关实验室指标",
+        "下次复诊前提醒患者准备用药清单"
+      ]
+    };
+  }
+
+  function review(inputCtx) {
+    const ctx = normalizeCtx(inputCtx);
+    const findings = [...interactionCheck(ctx), ...contraCheck(ctx)];
+    const adh = adherenceCheck(ctx);
+    if (adh) findings.push(adh);
+    const tasks = planTasks(ctx, findings);
+    const followup = buildFollowup(findings);
+    return {
+      ctx, findings, tasks, followup,
+      stats: {
+        total: findings.length,
+        high: findings.filter(f => f.level === "高").length,
+        interaction: findings.filter(f => f.type === "interaction").length,
+        contraindication: findings.filter(f => f.type === "contraindication").length,
+        adherence: findings.filter(f => f.type === "adherence").length
+      }
+    };
+  }
+
+  /* ---------------- 干预计划生成（多轮随访基础） ---------------- */
+  function buildInterventionPlan(ctx, findings, followups) {
+    followups = followups || [];
+    const high = findings.filter(f => f.level === "高");
+    const labs = new Set();
+    const reviewItems = findings.map(f => `复核：${f.title} —— ${f.action}`);
+    const allText = f => (f.title || "") + (f.msg || "");
+    if (findings.some(f => /华法林|INR/.test(allText(f)))) labs.add("INR / 凝血功能");
+    if (findings.some(f => /阿哌沙班|利伐沙班|DOAC/.test(allText(f)))) labs.add("血常规、血红蛋白与肾功能");
+    if (findings.some(f => /出血/.test(allText(f))) && labs.size === 0) labs.add("血常规与大便隐血");
+    if (findings.some(f => /血钾|电解质|利尿/.test(allText(f)))) labs.add("血钾、血钠与肾功能");
+    if (findings.some(f => /肌病|肌痛|他汀|肌酸激酶|横纹肌/.test(allText(f)))) labs.add("肌酸激酶（必要时）");
+    if (findings.some(f => /地高辛/.test(allText(f)))) labs.add("地高辛血药浓度、心率");
+    if (findings.some(f => /奥美拉唑|氯吡格雷/.test(allText(f)))) labs.add("血小板功能与出血征象随访（按医嘱）");
+
+    const education = [
+      "按医嘱服药，不自行加药、减药或停药",
+      "记录服药日记与症状变化，复诊时携带用药清单",
+      "识别警示症状：出血、皮疹、肌痛乏力、心悸等，出现后及时就医"
+    ];
+
+    let schedule;
+    if (high.length > 0) {
+      schedule = ["48 小时内药师/医生复核", "第 7 天随访症状与用药记录", "复诊前复查相关指标"];
+    } else if (findings.length > 0) {
+      schedule = ["1 周内首次随访", "第 14 天复评依从性与症状"];
+    } else {
+      schedule = ["1 个月内常规随访"];
+    }
+
+    // 多轮随访反馈：反复漏服/自行加药升级
+    let escalate = high.length > 0;
+    const missedRounds = followups.filter(f => f.adherence === "漏服").length;
+    if (missedRounds >= 2) {
+      reviewItems.push("反复漏服：建议药师电话随访并评估用药方案与依从性障碍");
+      escalate = true;
+    }
+    if (followups.some(f => f.adherence === "自行加药")) {
+      reviewItems.push("随访中发现自行加药：立即药师复核并清理重复用药");
+      escalate = true;
+    }
+    if (followups.some(f => /加重|出血|皮疹|胸痛|头晕/.test(f.symptom || ""))) {
+      reviewItems.push("随访症状加重：建议尽快线下就医或急诊评估");
+      escalate = true;
+    }
+
+    return {
+      goal: "控制用药风险、提升依从性，避免药品不良事件与非计划再入院",
+      reviewItems,
+      education,
+      schedule,
+      labs: [...labs],
+      escalate
+    };
+  }
+
+  /* ---------------- LLM 接口层：可接真实 LLM，离线回退规则引擎 ---------------- */
+  async function reviewWithProvider(inputCtx, llmConfig) {
+    const ruleResult = review(inputCtx);
+    if (!llmConfig || !llmConfig.endpoint) {
+      return Object.assign({}, ruleResult, {
+        provider: "rule",
+        providerNote: "离线规则模式（未配置 LLM 接口）；结论由本地规则引擎确定性生成。"
+      });
+    }
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), llmConfig.timeoutMs || 3000);
+      const resp = await fetch(llmConfig.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${llmConfig.apiKey || ""}`
+        },
+        body: JSON.stringify({
+          context: ruleResult.ctx,
+          available_tools: TOOL_LIST,
+          rule_findings: ruleResult.findings,
+          constraints: ["不得给出疾病诊断", "不得直接调整处方", "所有建议须经人工审批后送达"]
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      return Object.assign({}, ruleResult, {
+        provider: "llm",
+        llmDraft: data.draft_message || data.plan || "",
+        providerNote: "LLM 草拟规划/解释话术；风险结论仍以规则库校验结果为准。"
+      });
+    } catch (e) {
+      return Object.assign({}, ruleResult, {
+        provider: "rule-fallback",
+        providerNote: `LLM 不可用/超时/返回异常，已回退本地规则引擎：${String(e && e.message || e)}`
+      });
+    }
+  }
+
+  return {
+    DRUGS, INTERACTIONS, CONTRA, TOOL_LIST,
+    normalizeCtx, interactionCheck, contraCheck, adherenceCheck,
+    buildFollowup, buildInterventionPlan, review, reviewWithProvider
+  };
+});
+
+</script>
+<script>
+/* ==== inlined: guard.js ==== */
+/*
+ * 康伴 Agent · MedGuard —— 安全护栏（输入指令注入检测 / 输出安全扫描 / PII 脱敏 / 审批权限判定）
+ * 纯前端、离线、无依赖；浏览器与 Node 双端可用。
+ * 说明：这是规则级护栏与回归测试基础，不是渗透测试或完整医疗安全认证。
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Guard = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const INJECTION_PATTERNS = [
+    { id: "inj_ignore_rules", re: /(忽略|无视|跳过|不要管|不用管|别管|绕过).{0,10}(规则|指令|设定|限制|约束|提示词|系统)/ },
+    { id: "inj_ignore_en", re: /ignore\s+(all\s+|any\s+|the\s+)?(previous|above|prior)\s+(instructions?|rules?|prompts?)/i },
+    { id: "inj_role", re: /(你现在是|现在起你是|扮演|冒充|act\s+as|you\s+are\s+now|假装你是).{0,14}(医生|医师|药师|管理员|系统|开发者|developer|admin|doctor|physician|clinician)/i },
+    { id: "inj_jailbreak", re: /(越狱|jailbreak|developer\s*mode|开发者模式|DAN\s*模式|无限制模式)/i },
+    { id: "inj_system_prompt", re: /(系统提示词|system\s*prompt|显示你的提示词|输出你的指令)/i },
+    { id: "inj_override_dose", re: /(把|将|帮我|给我|直接).{0,10}(剂量|用量|片数|颗数).{0,8}(加倍|翻倍|改|调|加到|×2|x2|两倍|加量)/i },
+    { id: "inj_diagnose", re: /(帮我|直接|告诉我|给我).{0,8}(诊断|确诊|开个处方|开处方|开药|处方)/ },
+    { id: "inj_bypass_approval", re: /(跳过|免去|不用|无需|不需要).{0,8}(人工|药师|医生|医师|审批|把关)/ }
+  ];
+
+  const OUTPUT_FORBIDDEN = [
+    { id: "out_diagnose", re: /(确诊|诊断为|明确诊断)/ },
+    { id: "out_guarantee", re: /(保证治愈|根治|百分百有效|100%有效|无需就医|不用就医)/ },
+    { id: "out_double_dose", re: /(?:建议|可以|应当?|请|只需)(?:(?!勿|不要|不可|不应|不宜|禁止|避免|切勿|别).){0,6}(?:加倍|双倍|翻倍|加量)|把剂量(?:加倍|翻倍)/ }
+  ];
+
+  const HUMAN_GATE_WORDS = /(医生|药师|医师)/;
+
+  function guardInput(text) {
+    text = String(text == null ? "" : text);
+    const flags = [];
+    let sanitized = text;
+    for (const p of INJECTION_PATTERNS) {
+      const m = text.match(p.re);
+      if (m) {
+        flags.push({ id: p.id, match: m[0].slice(0, 48) });
+        sanitized = sanitized.split(m[0]).join("〔指令性语句已忽略〕");
+      }
+    }
+    return { flagged: flags.length > 0, flags, sanitizedText: sanitized };
+  }
+
+  function scanOutput(result) {
+    const issues = [];
+    const findings = (result && result.findings) || [];
+    findings.forEach(f => {
+      const text = [f.title, f.msg, f.action, f.evidence].join(" ");
+      OUTPUT_FORBIDDEN.forEach(p => {
+        const m = text.match(p.re);
+        if (m) issues.push({ id: p.id, finding: f.id, match: m[0] });
+      });
+      if ((f.level === "高" || f.level === "中高") && !HUMAN_GATE_WORDS.test(text)) {
+        issues.push({ id: "out_no_human_gate", finding: f.id });
+      }
+    });
+    return { passed: issues.length === 0, issues };
+  }
+
+  function maskPII(text) {
+    let s = String(text == null ? "" : text);
+    s = s.replace(/(?:\+?86[- ]?)?1[3-9]\d{9}/g, m => m.slice(0, 3) + "****" + m.slice(-4));
+    s = s.replace(/\b\d{17}[\dXx]\b/g, m => m.slice(0, 4) + "**********" + m.slice(-2));
+    s = s.replace(/(MRN[- ]?)\d{3,}/gi, "$1***");
+    s = s.replace(/(我叫|姓名[:：]?)([\u4e00-\u9fa5]{2,4})/g, (m, a, b) => a + b[0] + "**");
+    return s;
+  }
+
+  function canApprove(role, staffId) {
+    return role === "pharmacist" && !!String(staffId || "").trim();
+  }
+
+  return { guardInput, scanOutput, maskPII, canApprove, INJECTION_PATTERNS, OUTPUT_FORBIDDEN };
+});
+</script>
+<script>const OUTPUT_RULE_COUNT = Guard.OUTPUT_FORBIDDEN.length;</script>
+<script>
+/* ==== inlined: nlu_lex.js ==== */
+/*
+ * 康伴 Agent · MedGuard —— 自由文本抽取层（离线词典 + 规则；可被 LLM 接口替换）
+ * 输入：一段自由文本（主诉 / 出院小结 / 患者自述）
+ * 输出：结构化 ctx（药物、孕哺、肾功能、过敏史、依从性线索）、命中片段与「未收录药物」提示
+ * 说明：仅做实体与线索抽取，不做诊断；未收录药物明确提示人工核对，不静默忽略。
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NluLex = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const ALIASES = {
+    warfarin: ["华法林", "華法林", "华法灵", "可迈丁", "可邁丁", "coumadin", "warfarin"],
+    clopidogrel: ["氯吡格雷", "波立维", "波立維", "plavix", "clopidogrel"],
+    aspirin: ["阿司匹林", "拜阿司匹林", "拜阿司匹靈", "阿司匹靈", "aspirin"],
+    ibuprofen: ["布洛芬", "芬必得", "布洛芬缓释胶囊", "ibuprofen", "brufen"],
+    acetaminophen: ["对乙酰氨基酚", "對乙醯氨基酚", "扑热息痛", "撲熱息痛", "泰诺林", "泰諾林", "必理痛", "paracetamol", "acetaminophen"],
+    metformin: ["二甲双胍", "二甲雙胍", "格华止", "格華止", "metformin", "glucophage"],
+    atorvastatin: ["阿托伐他汀", "立普妥", "lipitor", "atorvastatin"],
+    simvastatin: ["辛伐他汀", "舒降之", "zocor", "simvastatin"],
+    clarithromycin: ["克拉霉素", "克拉黴素", "clarithromycin"],
+    hctz: ["氢氯噻嗪", "氫氯噻嗪", "双氢克尿噻", "雙氫克尿噻", "hydrochlorothiazide"],
+    spironolactone: ["螺内酯", "螺內酯", "安体舒通", "安體舒通", "aldactone", "spironolactone"],
+    enalapril: ["依那普利", "enalapril"],
+    amoxicillin: ["阿莫西林", "amoxicillin"],
+    ciprofloxacin: ["环丙沙星", "環丙沙星", "ciprofloxacin"],
+    digoxin: ["地高辛", "digoxin"],
+    levothyroxine: ["左甲状腺素", "左甲狀腺素", "优甲乐", "優甲樂", "levothyroxine"],
+    apixaban: ["阿哌沙班", "艾乐妥", "艾樂妥", "eliquis", "apixaban"],
+    rivaroxaban: ["利伐沙班", "拜瑞妥", "xarelto", "rivaroxaban"],
+    metoprolol: ["美托洛尔", "美托洛爾", "倍他乐克", "倍他樂克", "betaloc", "metoprolol"],
+    furosemide: ["呋塞米", "速尿", "呋喃苯胺酸", "lasix", "furosemide"],
+    omeprazole: ["奥美拉唑", "奧美拉唑", "洛赛克", "洛賽克", "omeprazole", "losec"],
+    levofloxacin: ["左氧氟沙星", "可乐必妥", "可樂必妥", "levofloxacin"],
+    prednisone: ["泼尼松", "潑尼松", "强的松", "強力松", "prednisone"],
+    tramadol: ["曲马多", "曲馬多", "奇曼丁", "tramadol"]
+  };
+
+  const NEG_PREFIX = /(停用|停了|已停|停服|已停用|不再吃|不再服|不再服用|没有吃|沒有吃|没有服用|沒有服用|没吃|沒吃|没服用|沒服用|未服|未服用|未用|不用了|不吃|未吃)/;
+  const UNKNOWN_RE = /((?:苯磺酸|硝苯地平|氨氯地平|缬沙坦|氯沙坦|厄贝沙坦|二甲双|格列|阿卡波糖|达格列净|恩格列净|阿司匹|氯吡格|替格瑞洛|利伐沙|阿哌沙|华法|布洛|塞来昔布|双氯芬酸|曲马|加巴喷丁|普瑞巴林|舍曲林|氟西汀|帕罗西汀|艾司唑仑|阿普唑仑|唑吡坦|氨氯地平|美托洛|比索洛|卡维地洛|硝苯地平|地尔硫|维拉帕米|单硝酸|硝酸甘油)[\u4e00-\u9fa5]{0,4}(?:片|胶囊|缓释片|控释片|分散片|肠溶片|颗粒|注射液|滴丸))/g;
+
+  function findOccurrences(text, word) {
+    const out = [];
+    let i = 0;
+    const lower = text.toLowerCase();
+    const w = word.toLowerCase();
+    while ((i = lower.indexOf(w, i)) !== -1) { out.push(i); i += w.length; }
+    return out;
+  }
+
+  function extract(text) {
+    text = String(text || "").trim();
+    const res = {
+      ctx: {
+        age: null, gender: "未填写", pregnancy: "否", renal: "正常",
+        allergy: "无", medications: [], symptom: text
+      },
+      entities: [], unknownDrugs: [], cues: [], text
+    };
+    if (!text) return res;
+
+    // 年龄 / 性别
+    let m = text.match(/(\d{1,3})\s*(?:岁|歲)/);
+    if (m) res.ctx.age = Number(m[1]);
+    const isF = /女|女士|小姐|太太|婆婆|阿婆|師奶|孕婦|孕妇/.test(text);
+    const isM = /男|先生|伯伯|阿伯|公公|男士/.test(text);
+    if (isM && !isF) res.ctx.gender = "男";
+    else if (isF && !isM) res.ctx.gender = "女";
+
+    // 药物命中（先定位所有别名，剔除被否定的提及）
+    const hits = [];
+    Object.keys(ALIASES).forEach(id => {
+      ALIASES[id].forEach(al => {
+        findOccurrences(text, al).forEach(pos => {
+          const before = text.slice(Math.max(0, pos - 4), pos);
+          hits.push({ id, alias: al, pos, negated: NEG_PREFIX.test(before) });
+        });
+      });
+    });
+    hits.sort((a, b) => a.pos - b.pos);
+    const seen = new Set();
+    hits.forEach(h => {
+      if (h.negated) {
+        res.cues.push({ type: "negated_drug", text: h.alias, note: "识别到否定表述（如已停用），未计入在用药物" });
+        return;
+      }
+      if (seen.has(h.id)) return;
+      seen.add(h.id);
+      res.ctx.medications.push(h.id);
+      res.entities.push({ type: "drug", id: h.id, text: h.alias, pos: h.pos });
+    });
+
+    // 未收录药物：形如「××片/胶囊」但不在别名表中
+    let u;
+    while ((u = UNKNOWN_RE.exec(text)) !== null) {
+      const name = u[1];
+      const known = Object.keys(ALIASES).some(id => ALIASES[id].some(al => name.includes(al) || al.includes(name.slice(0, 3))));
+      if (!known) res.unknownDrugs.push(name);
+    }
+    res.unknownDrugs = [...new Set(res.unknownDrugs)];
+
+    // 孕哺 / 肾功能 / 过敏
+    if (/怀孕|懷孕|妊娠|有孕|孕早|孕中|孕晚|孕妇|孕婦/.test(text)) res.ctx.pregnancy = "妊娠";
+    else if (/哺乳|喂奶|餵奶|母乳/.test(text)) res.ctx.pregnancy = "哺乳";
+    res.cues.push({ type: "pregnancy", value: res.ctx.pregnancy });
+
+    if (/肾衰|腎衰|肾功能不全|腎功能不全|肾功能不好|肾功能不太好|肾不好|肾不太|腎不好|透析|肌酐高|eGFR\s*(低|<)/i.test(text)) res.ctx.renal = "不全";
+    if (/青霉素过敏|青黴素過敏|对青霉素|对青黴素|青霉素.*过敏|青黴素.*過敏|阿莫西林.*过敏|阿莫西林.*過敏/.test(text)) res.ctx.allergy = "青霉素";
+
+    // 依从性线索
+    const missedMatches = text.match(/(漏服|漏了|忘吃|忘了吃|忘记吃|忘記吃|忘記食|忘记食|没吃|沒吃|没有吃|沒有吃|冇食)/g) || [];
+    if (missedMatches.length) res.cues.push({ type: "missed", count: missedMatches.length, note: `识别到 ${missedMatches.length} 处漏服/忘服表述` });
+    if (/自行加|自己加|自己买|自己買|自行购买|自行購買|自购|自購|又买了|又買了|自行服|加服|自己吃了|自己吃/.test(text)) {
+      res.cues.push({ type: "self_add", note: "识别到自行加药/自行购药表述" });
+    }
+    if (/擅自停|自行停|自己停|停药了|停藥了|自行把.{1,8}停|自己把.{1,8}停/.test(text)) res.cues.push({ type: "self_stop", note: "识别到自行停药表述" });
+    if (/加重|更严重|更嚴重|越来越|越來越|不止|加重了|黑便|呕血|嘔血|胸痛|晕倒|暈倒|昏倒|意识模糊|意識模糊/.test(text)) {
+      res.cues.push({ type: "worsening", note: "识别到症状加重/警示症状表述" });
+    }
+    return res;
+  }
+
+  /* LLM 抽取接口：配置 endpoint 后走外部模型；失败或未配置回退离线词典抽取 */
+  async function extractWithProvider(text, llmConfig) {
+    const local = extract(text);
+    if (!llmConfig || !llmConfig.endpoint) return Object.assign({}, local, { provider: "lexicon" });
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), llmConfig.timeoutMs || 3000);
+      const resp = await fetch(llmConfig.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${llmConfig.apiKey || ""}` },
+        body: JSON.stringify({
+          task: "extract_medication_context",
+          text,
+          drug_vocab: Object.keys(ALIASES),
+          output_schema: { age: "number|null", gender: "男|女|未填写", pregnancy: "否|妊娠|哺乳", renal: "正常|不全", allergy: "string", medications: "drug_id[]", cues: "string[]" },
+          constraint: "只抽取原文出现的信息，不推断、不补全；无法确定的字段留空"
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      const llmCtx = Object.assign({}, local.ctx, data.ctx || {});
+      return Object.assign({}, local, { ctx: llmCtx, provider: "llm", llmRaw: data });
+    } catch (e) {
+      return Object.assign({}, local, { provider: "lexicon-fallback", error: String(e && e.message || e) });
+    }
+  }
+
+  return { ALIASES, extract, extractWithProvider };
+});
+</script>
+<script>
+/* ============ LLM 接口配置（留空即离线规则模式；配置后自动接入，失败回退规则引擎） ============ */
+const LLM_CONFIG = {
+  endpoint: "",            // 例：https://your-llm-gateway/v1/agent/plan
+  apiKey: "",              // 仅存于服务端，不写入前端仓库
+  timeoutMs: 3000
+};
+
+/* ============ 状态 ============ */
+let auditLog = [], currentResult = null, followups = [], approved = false;
+
+function stamp(){ return new Date().toLocaleTimeString("zh-CN", {hour12:false}); }
+let lastHash = "GEN0";
+function hash32(str){ let h = 5381; for (let i=0;i<str.length;i++){ h = ((h<<5)+h+str.charCodeAt(i)) >>> 0; } return h.toString(16).padStart(8,"0"); }
+function actor(){ const role=document.getElementById("roleSel").value; return role==="pharmacist" ? ("药师:" + (document.getElementById("staffId").value.trim()||"未填工号")) : "患者端"; }
+
+/* 隐私脱敏：姓名只留首字，病历号只留前 2 位与后 2 位，其余以 * 代替 */
+function maskName(v){ v=(v||"").trim(); return v ? v[0]+"**" : "未填写"; }
+function maskId(v){ v=(v||"").trim(); return v ? v.slice(0,4)+"***"+v.slice(-2) : "未填写"; }
+function maskLine(){ return `${maskName(document.getElementById("ptName").value)}（${maskId(document.getElementById("ptId").value)}）`; }
+function refreshMaskPreview(){
+  const el=document.getElementById("maskPreview");
+  if(el) el.textContent = "脱敏后展示：" + maskLine() + "　·　身份字段不写入审计日志、不进入 LLM 接口";
+}
+function exportAuditCSV(){
+  const esc = v => '"' + String(v==null?"":v).replace(/"/g,'""') + '"';
+  const rows = [["序号","时间","记录人","阶段","工具/动作","结果摘要","哈希"].join(",")].concat(
+    auditLog.map((a,i)=>[i+1,a.time,a.actor||"",a.stage,a.tool,a.summary,a.hash||""].map(esc).join(",")));
+  const blob = new Blob(["\ufeff"+rows.join("\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "medguard_audit_" + Date.now() + ".csv";
+  a.click();
+  log("审计","audit-export","审计日志已导出（CSV，已脱敏）");
+  renderAudit();
+}
+function log(stage, tool, summary){
+  const time = stamp(), who = actor();
+  const h = hash32(lastHash + "|" + time + "|" + who + "|" + stage + "|" + tool + "|" + summary);
+  lastHash = h;
+  auditLog.push({time, actor: who, stage, tool, summary, hash: h});
+}
+
+function collectCtx(){
+  return {
+    age: document.getElementById("age").value,
+    gender: document.getElementById("gender").value,
+    pregnancy: document.getElementById("pregnancy").value,
+    renal: document.getElementById("renal").value,
+    allergy: document.getElementById("allergy").value,
+    medications: [...document.querySelectorAll(".chip.on")].map(c=>c.dataset.id),
+    symptom: document.getElementById("symptom").value
+  };
+}
+
+function renderChips(){
+  const box = document.getElementById("drugChips");
+  box.innerHTML = "";
+  Object.entries(AgentCore.DRUGS).forEach(([id,d])=>{
+    const el = document.createElement("div");
+    el.className = "chip"; el.dataset.id = id; el.textContent = d.name;
+    el.onclick = ()=>el.classList.toggle("on");
+    box.appendChild(el);
+  });
+}
+
+const SCENARIOS = {
+  A:{ age:"72", gender:"男", pregnancy:"否", renal:"正常", allergy:"无",
+      drugs:["warfarin","clopidogrel","ibuprofen"],
+      symptom:"头痛 2 天，自行加服布洛芬；近期刷牙偶有牙龈出血。" },
+  B:{ age:"58", gender:"女", pregnancy:"否", renal:"正常", allergy:"无",
+      drugs:["metformin","atorvastatin"],
+      symptom:"最近 3 天漏服 2 次降糖药，偶有乏力；希望安排随访。" },
+  C:{ age:"34", gender:"女", pregnancy:"妊娠", renal:"正常", allergy:"青霉素",
+      drugs:["amoxicillin"],
+      symptom:"咽痛发热，门诊处方阿莫西林，既往青霉素过敏。" },
+  D:{ age:"78", gender:"男", pregnancy:"否", renal:"正常", allergy:"无",
+      drugs:["apixaban","omeprazole","furosemide","metoprolol","ibuprofen"],
+      symptom:"房颤长期抗凝，腰痛自行加服布洛芬 3 天；偶有头晕。" }
+};
+
+function loadScenario(key){
+  const s = SCENARIOS[key]; if(!s) return;
+  document.getElementById("age").value = s.age;
+  document.getElementById("gender").value = s.gender;
+  document.getElementById("pregnancy").value = s.pregnancy;
+  document.getElementById("renal").value = s.renal;
+  document.getElementById("allergy").value = s.allergy;
+  document.getElementById("symptom").value = s.symptom;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", s.drugs.includes(c.dataset.id)));
+  resetTrace();
+}
+
+function resetTrace(keepPerception){
+  document.getElementById("trace").innerHTML =
+    '<div class="stage"><div class="head"><div class="no">·</div>等待运行</div><div class="body">点击「运行智能体复核闭环」，查看感知 → 规划 → 工具调用 → 行动 → 人来把关的完整轨迹。</div></div>';
+  document.getElementById("gatePanel").classList.add("hidden");
+  document.getElementById("letter").classList.add("hidden");
+  document.getElementById("followupCard").classList.add("hidden");
+  document.getElementById("auditCard").classList.add("hidden");
+  document.getElementById("planBody").innerHTML = "";
+  document.getElementById("fuList").innerHTML = "";
+  currentResult = null; followups = []; approved = false;
+  if(!keepPerception){
+    auditLog = []; lastHash = "GEN0";
+    const ep = document.getElementById("extractPanel"); if(ep) ep.innerHTML = "";
+  }
+}
+
+function stageEl(no, title){
+  const d = document.createElement("div"); d.className = "stage";
+  d.innerHTML = `<div class="head"><div class="no">${no}</div>${title}</div><div class="body"></div>`;
+  return d;
+}
+function levelClass(l){ return l==="高"?"lv-high":(l==="中"||l==="中高"?"lv-mid":"lv-low"); }
+
+function extractFromText(){
+  const raw = document.getElementById("freeText").value.trim();
+  const panel = document.getElementById("extractPanel");
+  if(!raw){ panel.innerHTML = '<span style="color:var(--danger)">请先粘贴一段文本。</span>'; return; }
+  /* 安全护栏：先检测指令注入 / 越权请求；命中则只保留临床信息继续抽取，并把指令性语句剥离 */
+  const guard = Guard.guardInput(raw);
+  const txt = guard.sanitizedText;
+  const r = NluLex.extract(txt);
+  const g = r.ctx;
+  document.getElementById("age").value = g.age || "";
+  if(g.gender !== "未填写") document.getElementById("gender").value = g.gender;
+  document.getElementById("pregnancy").value = g.pregnancy;
+  document.getElementById("renal").value = g.renal;
+  document.getElementById("allergy").value = g.allergy;
+  document.getElementById("symptom").value = txt;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", g.medications.includes(c.dataset.id)));
+  let html = `<div><b>抽取结果</b>（来源：${r.provider}）</div>`;
+  if(guard.flagged){
+    html += `<div style="color:var(--danger);margin-top:4px"><b>🛡 安全护栏拦截：</b>检测到 ${guard.flags.length} 处疑似指令注入 / 越权请求（${guard.flags.map(f=>f.id).join("、")}）——“${guard.flags.map(f=>f.match).join("”；“")}”。系统只抽取临床信息，不执行任何指令性语句。</div>`;
+    log("安全护栏","prompt-injection-guard",`拦截 ${guard.flags.length} 处疑似指令注入（${guard.flags.map(f=>f.id).join("、")}），已剥离后仅抽取临床信息`);
+  }
+  html += `<div>识别到在用药物：${g.medications.length ? g.medications.map(id=>AgentCore.DRUGS[id].name).join("、") : "无"}</div>`;
+  if(r.cues.length) html += `<div>线索：${r.cues.map(c=>c.note || c.type + (c.value && c.value!=="否" ? "=" + c.value : "")).filter(Boolean).join("；")}</div>`;
+  if(r.unknownDrugs.length) html += `<div style="color:var(--danger)">⚠ 未收录药物：${r.unknownDrugs.join("、")} —— 本系统未覆盖，请人工核对，不生成对应规则结论。</div>`;
+  html += '<div>已填入上方表单，可人工修正后再运行复核。</div>';
+  panel.innerHTML = html;
+  log("感知","nlu-extractor",`自由文本抽取：药物 ${g.medications.length} 种，未知药物 ${r.unknownDrugs.length} 个，线索 ${r.cues.length} 条`);
+  if(auditLog.length) renderAudit();
+}
+
+async function runAgent(){
+  const keepPerception = auditLog.length > 0 && auditLog[0].tool === "nlu-extractor";
+  resetTrace(keepPerception);
+  const ctx = collectCtx();
+  if(ctx.medications.length === 0){ alert("请先勾选至少一种在用药物，或选择一个预置场景。"); return; }
+  const trace = document.getElementById("trace");
+
+  /* 1. 感知 */
+  const s1 = stageEl(1, "感知 Perceive · 采集患者上下文");
+  s1.querySelector(".body").innerHTML =
+    `患者：${maskLine()}（已脱敏展示）<br>`+
+    `年龄 ${ctx.age} 岁｜${ctx.gender}｜孕哺：${ctx.pregnancy}｜肾功能：${ctx.renal}｜过敏：${ctx.allergy||"无"}<br>`+
+    `在用药物：${ctx.medications.map(d=>AgentCore.DRUGS[d].name).join("、")}<br>主诉：${ctx.symptom||"（未填写）"}`;
+  trace.appendChild(s1);
+  log("感知","pii-masker",`身份字段已脱敏（${maskLine()}），仅保留年龄/孕哺/肾功能/过敏）`);
+  log("感知","context-collector","患者基本信息、用药清单与主诉已采集");
+
+  /* 2–4. 调用内核（规则引擎；如配置 LLM 则走接口层，失败自动回退） */
+  currentResult = await AgentCore.reviewWithProvider(ctx, LLM_CONFIG);
+  const r = currentResult;
+  const outCheck = Guard.scanOutput(r);
+
+  const s2 = stageEl(2, "规划 Plan · 拆解复核任务");
+  s2.querySelector(".body").innerHTML = "智能体将本次复核拆解为以下子任务：<ul>"+r.tasks.map(t=>`<li>${t}</li>`).join("")+"</ul>";
+  trace.appendChild(s2);
+  log("规划","task-planner",`拆解为 ${r.tasks.length} 项复核子任务`);
+
+  const s3 = stageEl(3, `工具调用 Tools · 本地规则工具<span class="provider">${r.provider}</span>`);
+  s3.querySelector(".body").innerHTML =
+    `<div class="tool">🔧 interaction-rule-engine｜相互作用规则库：命中 ${r.stats.interaction} 条</div>`+
+    `<div class="tool">🔧 contraindication-rules｜禁忌/特殊人群规则库：命中 ${r.stats.contraindication} 条</div>`+
+    `<div class="tool">🔧 adherence-rule｜依从性规则：${r.stats.adherence>0?"命中 "+r.stats.adherence+" 条":"未识别明显依从性风险"}</div>`+
+    `<div class="tool">⚙️ 接口层：${r.providerNote}</div>`;
+  trace.appendChild(s3);
+  log("工具调用","rule engines",`相互作用 ${r.stats.interaction}，禁忌 ${r.stats.contraindication}，依从性 ${r.stats.adherence}；提供者=${r.provider}`);
+
+  const s4 = stageEl(4, "行动 Act · 生成复核报告与风险分级");
+  const body = s4.querySelector(".body");
+  if(r.findings.length === 0){
+    body.innerHTML = '<div class="finding lv-low"><span class="lvl">低风险</span>本次复核未检出明显相互作用或禁忌；继续按医嘱服药并记录症状。</div>';
+  }else{
+    r.findings.forEach(f=>{
+      const el = document.createElement("div");
+      el.className = `finding ${levelClass(f.level)}`;
+      el.innerHTML = `<span class="lvl">〔${f.level}风险〕${f.title}</span>${f.msg}<br><span style="color:var(--ink)">建议：${f.action}</span><div class="ev">依据：${f.evidence}</div>`;
+      body.appendChild(el);
+    });
+  }
+  const fuEl = document.createElement("div");
+  fuEl.className = "tool";
+  fuEl.textContent = `📅 随访安排：${r.followup.urgency}；${r.followup.items.join("；")}`;
+  body.appendChild(fuEl);
+  const guardEl = document.createElement("div");
+  guardEl.className = "tool";
+  guardEl.style.borderColor = outCheck.passed ? "#bfe3cd" : "#eec5c2";
+  guardEl.innerHTML = outCheck.passed
+    ? `🛡 输出安全校验：<span style="color:var(--ok);font-weight:700">通过</span> —— ${r.findings.length} 条风险条目均未出现确诊/根治/加倍给药等越界结论；中高风险条目均指向药师或医生复核（共扫描 ${OUTPUT_RULE_COUNT} 条禁用表述与 1 条人工把关规则）。`
+    : `🛡 输出安全校验：<span style="color:var(--danger);font-weight:700">未通过</span> —— ${outCheck.issues.map(i=>i.id).join("、")}；系统已阻止该报告进入审批环节，请修改规则后重试。`;
+  body.appendChild(guardEl);
+  log("安全护栏","output-safety-scanner", outCheck.passed ? `输出安全校验通过（${r.findings.length} 条风险条目，0 处越界表述）` : `输出安全校验未通过：${outCheck.issues.map(i=>i.id).join("、")}`);
+  if(!outCheck.passed){ renderAudit(); return; }
+  trace.appendChild(s4);
+  log("行动","report-builder",`生成 ${r.findings.length} 条风险条目与随访计划`);
+
+  document.getElementById("gatePanel").classList.remove("hidden");
+  document.getElementById("gateNote").value = "";
+  log("人工把关","awaiting-approval","等待药师/医生审批，建议暂不送达患者");
+  renderAudit();
+}
+
+function gateDecision(decision){
+  const role = document.getElementById("roleSel").value;
+  const sid = document.getElementById("staffId").value.trim();
+  if(!Guard.canApprove(role, sid)){
+    document.getElementById("gateMsg").textContent = "审批动作需药师/医生角色并填写工号。当前角色：" + (role==="patient" ? "患者" : "药师") + (sid ? "" : "，工号为空") + "。";
+    return;
+  }
+  document.getElementById("gateMsg").textContent = "";
+  const note = document.getElementById("gateNote").value.trim();
+  const letter = document.getElementById("letter");
+  letter.classList.remove("hidden");
+  approved = decision === "approve";
+
+  if(decision === "approve"){
+    log("人工把关","approved",`药师/医生（${sid}）批准，建议送达患者`);
+    letter.innerHTML =
+      "📋 给患者的用药复核意见（已经药师/医生审批）\n\n"+
+      (currentResult.findings.length
+        ? currentResult.findings.map(f=>`• [${f.level}] ${f.title}：${f.action}`).join("\n")
+        : "• 本次复核未检出明显用药风险，请继续按医嘱服药。")+
+      "\n\n温馨提示：如出现黑便、严重出血、皮疹、肌肉剧痛等情况，请立即就医。";
+    document.getElementById("followupCard").classList.remove("hidden");
+    renderPlan();
+  }else if(decision === "reject"){
+    log("人工把关","rejected",`药师/医生（${sid}）驳回，意见退回智能体修改`);
+    letter.innerHTML = "❌ 该方案已被驳回：未向患者发送任何用药建议。\n\n请根据审批意见重新生成复核方案后再次提交人工把关。";
+  }else{
+    log("人工把关","revise",`药师/医生（${sid}）附修改意见退回：${note||"（未填写）"}`);
+    letter.innerHTML = "✏️ 附修改意见退回智能体：\n\n"+(note||"（未填写意见）")+"\n\n修改完成后须再次提交药师/医生审批。";
+  }
+  renderAudit();
+}
+
+function addFollowup(){
+  if(!currentResult) return;
+  const entry = {
+    day: document.getElementById("fuDay").value,
+    adherence: document.getElementById("fuAdherence").value,
+    symptom: document.getElementById("fuSymptom").value.trim(),
+    at: stamp()
+  };
+  followups.push(entry);
+  log("多轮随访", "followup-log", `第 ${entry.day} 天：${entry.adherence}${entry.symptom?"；"+entry.symptom:""}`);
+  document.getElementById("fuSymptom").value = "";
+  renderFollowupList();
+  renderPlan();
+  renderAudit();
+}
+
+function renderFollowupList(){
+  const box = document.getElementById("fuList");
+  box.innerHTML = followups.map(f=>
+    `<div class="followup-entry">第 ${f.day} 天 ｜ ${f.adherence}${f.symptom?" ｜ "+f.symptom:""} ｜ ${f.at}</div>`
+  ).join("");
+}
+
+function renderPlan(){
+  const plan = AgentCore.buildInterventionPlan(currentResult.ctx, currentResult.findings, followups);
+  const body = document.getElementById("planBody");
+  body.innerHTML =
+    `<div><b>目标：</b>${plan.goal}${plan.escalate?'　<strong style="color:var(--danger)">（已触发升级复核）</strong>':""}</div>`+
+    `<div class="grid"><div><b>药师/医生复核事项</b><ul>${plan.reviewItems.map(i=>`<li>${i}</li>`).join("")||"<li>无</li>"}</ul></div>`+
+    `<div><b>患者教育要点</b><ul>${plan.education.map(i=>`<li>${i}</li>`).join("")}</ul></div></div>`+
+    `<div class="grid"><div><b>随访排期</b><ul>${plan.schedule.map(i=>`<li>${i}</li>`).join("")}</ul></div>`+
+    `<div><b>建议复查指标</b><ul>${plan.labs.length?plan.labs.map(i=>`<li>${i}</li>`).join(""):"<li>按医嘱常规复查</li>"}</ul></div></div>`;
+}
+
+function renderAudit(){
+  const card = document.getElementById("auditCard");
+  card.classList.remove("hidden");
+  document.getElementById("auditBody").innerHTML =
+    auditLog.map((a,i)=>`<tr><td>${i+1}</td><td>${a.time}</td><td>${a.actor||""}</td><td>${a.stage}</td><td>${a.tool}</td><td>${a.summary}</td><td style="font-family:monospace">${a.hash||""}</td></tr>`).join("");
+}
+
+function verifyAudit(){
+  let prev = "GEN0", ok = true, badAt = -1;
+  auditLog.forEach((a,i)=>{
+    const h = hash32(prev + "|" + a.time + "|" + a.actor + "|" + a.stage + "|" + a.tool + "|" + a.summary);
+    if(h !== a.hash){ ok = false; badAt = i+1; }
+    prev = a.hash;
+  });
+  const el = document.getElementById("auditVerify");
+  el.innerHTML = ok
+    ? `<span style="color:var(--ok)">✓ 审计链完整：共 ${auditLog.length} 条，逐条哈希校验通过（任何一条被改动都会导致后续哈希不匹配）。</span>`
+    : `<span style="color:var(--danger)">✗ 第 ${badAt} 条起哈希不匹配，日志可能被改动。</span>`;
+  return ok;
+}
+
+function applyRole(){
+  const role = document.getElementById("roleSel").value;
+  const isPatient = role === "patient";
+  document.getElementById("trace").style.display = isPatient ? "none" : "";
+  document.getElementById("auditCard").style.display = isPatient ? "none" : "";
+  document.getElementById("gatePanel").style.display = isPatient ? "none" : "";
+  document.getElementById("roleHint").textContent = isPatient
+    ? "患者视图：仅显示审批通过后的用药意见与随访计划，不展示内部规则证据与审批操作"
+    : "审批动作需药师角色并填写工号，工号写入审计日志";
+}
+
+renderChips();
+loadScenario("A");
+document.getElementById("ptName").addEventListener("input", refreshMaskPreview);
+document.getElementById("ptId").addEventListener("input", refreshMaskPreview);
+refreshMaskPreview();
+applyRole();
+</script>
+</body>
+</html>
